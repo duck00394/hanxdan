@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>喊單</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15191d);--ink:light-dark(#2b2320,#f1ece8);--mute:light-dark(#7d726c,#a9a09a);--sky:light-dark(#b5dcee,#24485a);--line:light-dark(#e6e1dd,#2d3338);--pink:light-dark(#e2708a,#f39aab);--pinkbg:light-dark(#fde7ec,#3a2329);--chip:light-dark(#f4f1ee,#22282d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+header{background:var(--sky);padding:28px 16px 22px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{font-size:32px;line-height:1.1;font-weight:900;margin:0 0 10px}
+.rule{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:500}
+.rule b{font-size:22px;font-weight:900}
+.how{margin:12px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:4px}
+.how li{counter-increment:s}
+.how li::before{content:counter(s);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;margin-right:8px}
+h2{font-size:22px;font-weight:900;margin:30px 0 0;padding-bottom:6px;border-bottom:3px solid var(--ink)}
+.p{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.p.noimg{grid-template-columns:minmax(0,1fr)}
+.p img{width:112px;height:112px;object-fit:contain;border-radius:10px;background:var(--chip);cursor:zoom-in}
+.p h3{font-size:17px;font-weight:700;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 16px;border-radius:22px;border:2px solid transparent;background:var(--chip);cursor:pointer;font-weight:500}
+.chip[aria-pressed=true]{background:var(--pinkbg);border-color:var(--pink);font-weight:700}
+.chip[aria-pressed=true]::before{content:"✓ ";color:var(--pink)}
+.qty{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qty button{width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);font-size:22px;font-weight:700;cursor:pointer}
+.qty output{min-width:2ch;text-align:center;font-size:20px;font-weight:900}
+.qty span{color:var(--mute);font-size:14px}
+#state{padding:40px 0;text-align:center;color:var(--mute)}
+#order{margin-top:34px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+#tid{width:100%;font-size:16px;min-height:48px;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+#sum ul{margin:6px 0;padding-left:20px}
+.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:26px;background:var(--pink);color:#fff;font-weight:900;font-size:17px;cursor:pointer;text-decoration:none}
+.big:disabled{opacity:.45;cursor:default}
+.ghost{background:var(--chip);color:var(--ink)}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+#err{color:var(--pink);font-weight:700;margin:8px 0 0}
+#done{display:none}
+#done h2{border:0;margin-top:24px}
+.paybox{background:var(--pinkbg);border-radius:12px;padding:16px;margin:12px 0}
+.paybox b{font-size:28px;font-weight:900}
+#msg{white-space:pre-wrap;background:var(--chip);border-radius:10px;padding:14px;margin:12px 0 0;font-size:15px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+#bar div{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#bar b{font-size:22px;font-weight:900}
+#bar a{color:var(--bg);font-weight:700;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border:2px solid var(--bg);border-radius:22px;text-decoration:none}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;padding:16px;z-index:9}
+#zoom img{max-width:100%;max-height:100%;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1 id="title">喊單</h1>
+<div class="rule"><span>每件訂金 <b id="per">—</b> 元</span><span>尾款到貨後再算</span></div>
+<ol class="how"><li>點選想要的款式（看圖確認別喊錯）</li><li>最下面填上你的脆帳號，按送出</li><li>照畫面上的金額匯訂金，並私訊我</li></ol>
+</div></header>
+
+<main class="wrap" id="shop">
+<div id="state">商品載入中…</div>
+<div id="list"></div>
+<section id="order" hidden>
+<h2>送出喊單</h2>
+<label for="tid">你的脆帳號（Threads ID）</label>
+<input id="tid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 chiikawa_love">
+<div id="sum"></div>
+<p id="err" role="alert"></p>
+<button class="big" id="send" disabled>送出喊單</button>
+<p class="note">送出後商品就會幫你保留，請盡快匯訂金並私訊我。</p>
+</section>
+</main>
+
+<section class="wrap" id="done">
+<h2>喊單成功！</h2>
+<div class="paybox">要匯的訂金<br><b id="dDep">0</b> 元</div>
+<div id="dFail"></div>
+<p>請複製下面的訊息私訊給我，我會回覆匯款資訊：</p>
+<div id="msg"></div>
+<button class="big" id="copy">複製訊息</button>
+<a class="big ghost" id="dm" hidden target="_blank" rel="noopener">開啟脆私訊我</a>
+<button class="big ghost" id="again">再喊其他商品</button>
+</section>
+
+<div id="bar"><div><span>已選 <b id="n">0</b> 件　訂金 <b id="dep">0</b> 元</span><a href="#order">去送出</a></div></div>
+<div id="zoom"><img alt=""></div>
+
+<script src="config.js"></script>
+<script>
+{
+const S=window.SITE||{campaigns:{}};
+const key=new URLSearchParams(location.search).get("c")||Object.keys(S.campaigns)[0];
+const C=S.campaigns[key]||{};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let data=null,per=0;const sel=new Map();
+if(C.name){$("title").textContent=C.name+" 喊單";document.title=C.name+" 喊單"}
+
+async function load(){
+ if(!C.api){$("state").textContent="這一團還沒設定好，請稍後再來。";return}
+ $("state").textContent="商品載入中…";$("state").hidden=false;
+ try{
+  const r=await fetch(C.api+"?t="+Date.now());data=await r.json();
+  per=Number(data.deposit)||0;$("per").textContent=per;
+  if(!C.name&&data.title){$("title").textContent=data.title+" 喊單"}
+  render();
+ }catch(e){$("state").textContent="載入失敗，請重新整理再試一次。"}
+}
+function render(){
+ sel.clear();
+ if(!data.groups.length){$("state").textContent="全部都被喊完了，謝謝大家！";$("list").innerHTML="";$("order").hidden=true;upd();return}
+ $("state").hidden=true;$("order").hidden=false;
+ $("list").innerHTML=data.groups.map((g,gi)=>`<h2>${esc(g.cat)}</h2>`+g.products.map((p,pi)=>{
+  const id=gi+"-"+pi,img=/^https:\/\//.test(p.img)?p.img:"";
+  const body=p.multi?`<div class="qty" data-id="${id}"><button type="button" data-d="-1" aria-label="減少">−</button><output>0</output><button type="button" data-d="1" aria-label="增加">+</button><span>${esc(p.opts[0]||"")}　可選數量，最多 10</span></div>`
+  :`<div class="chips">${p.opts.map((o,oi)=>`<button type="button" class="chip" aria-pressed="false" data-id="${id}" data-o="${oi}">${esc(o||"這款")}</button>`).join("")}</div>`;
+  return `<div class="p${img?"":" noimg"}">${img?`<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy">`:""}<div><h3>${esc(p.name)}</h3>${body}</div></div>`}).join("")).join("");
+ upd();
+}
+const prod=id=>{const[g,p]=id.split("-");return data.groups[g].products[p]};
+$("list").addEventListener("click",e=>{
+ const im=e.target.closest(".p img");
+ if(im){$("zoom").querySelector("img").src=im.src;$("zoom").style.display="grid";return}
+ const c=e.target.closest(".chip");
+ if(c){const k=c.dataset.id+"|"+c.dataset.o,on=c.getAttribute("aria-pressed")!=="true";c.setAttribute("aria-pressed",on);on?sel.set(k,1):sel.delete(k);upd();return}
+ const b=e.target.closest(".qty button");
+ if(b){const w=b.parentElement,k=w.dataset.id+"|0";let v=(sel.get(k)||0)+ +b.dataset.d;v=Math.max(0,Math.min(10,v));v?sel.set(k,v):sel.delete(k);w.querySelector("output").textContent=v;upd()}
+});
+$("zoom").addEventListener("click",()=>$("zoom").style.display="none");
+const items=()=>[...sel].map(([k,q])=>{const[id,o]=k.split("|"),p=prod(id),st=p.opts[o];return{prod:p.name,style:st,qty:q,label:(st?p.name+"　"+st:p.name)+(p.multi?" × "+q:"")}});
+const count=()=>[...sel.values()].reduce((a,b)=>a+b,0);
+const cleanId=()=>$("tid").value.trim().replace(/^@/,"");
+function upd(){
+ const n=count();$("n").textContent=n;$("dep").textContent=(n*per).toLocaleString();
+ $("sum").innerHTML=n?`<p><b>你選了 ${n} 件，訂金 ${(n*per).toLocaleString()} 元</b></p><ul>${items().map(i=>`<li>${esc(i.label)}</li>`).join("")}</ul>`:`<p class="note">還沒有選商品，請在上面點選。</p>`;
+ $("send").disabled=!(n&&cleanId());
+}
+$("tid").addEventListener("input",upd);
+$("send").addEventListener("click",async()=>{
+ const id=cleanId();
+ if(!/^[A-Za-z0-9._]{1,30}$/.test(id)){$("err").textContent="脆帳號只能有英文、數字、底線和點，請再確認一次";return}
+ $("send").disabled=true;$("send").textContent="送出中…";$("err").textContent="";
+ try{
+  const r=await fetch(C.api,{method:"POST",body:JSON.stringify({tid:id,items:items()})});
+  const j=await r.json();
+  if(!j.ok){$("err").textContent=j.error||(j.failed&&j.failed.length?"你選的商品剛剛被別人喊走了："+j.failed.join("、"):"送出失敗，請再試一次");await load();return}
+  showDone(j);
+ }catch(e){$("err").textContent="送出失敗，請檢查網路後再試一次"}
+ finally{$("send").textContent="送出喊單";upd()}
+});
+function showDone(j){
+ $("shop").style.display="none";$("bar").style.display="none";$("done").style.display="block";scrollTo(0,0);
+ $("dDep").textContent=Number(j.deposit).toLocaleString();
+ $("dFail").innerHTML=j.failed&&j.failed.length?`<p id="err">這些剛剛被別人喊走了，沒有幫你保留：${esc(j.failed.join("、"))}</p>`:"";
+ $("msg").textContent=`【${C.name||data.title} 喊單】\n脆帳號：@${j.tid}\n\n${j.items.map(l=>"・"+l).join("\n")}\n\n共 ${j.count} 件，訂金 ${j.count} × ${j.per} ＝ ${Number(j.deposit).toLocaleString()} 元`;
+ if(S.threads){const a=$("dm");a.hidden=false;a.href="https://www.threads.com/@"+encodeURIComponent(S.threads);a.textContent="開啟脆 @"+S.threads}
+}
+$("copy").addEventListener("click",async()=>{
+ try{await navigator.clipboard.writeText($("msg").textContent);$("copy").textContent="已複製！"}
+ catch(e){const r=document.createRange();r.selectNodeContents($("msg"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("copy").textContent="請長按上面的文字複製"}
+ setTimeout(()=>$("copy").textContent="複製訊息",3000);
+});
+$("again").addEventListener("click",()=>{$("done").style.display="none";$("shop").style.display="";$("bar").style.display="";load()});
+load();
+}
+</script>
+</body>
+</html>
