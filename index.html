@@ -66,7 +66,7 @@ label{display:block;font-weight:700;margin:14px 0 6px}
 <body>
 <header><div class="wrap">
 <h1 id="title">喊單</h1>
-<div class="rule"><span>每件訂金 <b id="per">—</b> 元</span><span>尾款到貨後再算</span></div>
+<div class="rule"><span>每件商品 <b>+<span id="fee">30</span></b> 元</span><span>每件商品須先匯款 <b id="per">—</b> 元</span></div>
 <ol class="how"><li>點選想要的款式（看圖確認別喊錯，每款都有寫剩幾件）</li><li>最下面填上你的脆帳號，按送出</li><li>照畫面上的金額匯訂金，並私訊我</li></ol>
 </div></header>
 
@@ -107,6 +107,7 @@ const C=S.campaigns[key]||{};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let data=null,per=0;const sel=new Map();
+if(S.fee!=null)$("fee").textContent=S.fee;
 if(C.name){$("title").textContent=C.name+" 喊單";document.title=C.name+" 喊單"}
 
 async function load(){
