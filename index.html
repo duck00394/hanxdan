@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>喊單</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -110,17 +112,24 @@ let data=null,per=0;const sel=new Map();
 if(S.fee!=null)$("fee").textContent=S.fee;
 if(C.name){$("title").textContent=C.name+" 喊單";document.title=C.name+" 喊單"}
 
+const CK="hx:"+key;
+function apply(d){
+ data=d;per=Number(data.deposit)||0;$("per").textContent=per;
+ if(!C.name&&data.title){$("title").textContent=data.title+" 喊單"}
+}
 async function load(){
  if(!C.api){$("state").textContent="這一團還沒設定好，請稍後再來。";return}
- $("state").textContent="商品載入中…";$("state").hidden=false;
+ // 先用上次存下的商品清單馬上顯示，背景再去抓最新的
+ if(!data){try{const c=JSON.parse(localStorage.getItem(CK)||"null");if(c&&c.groups){apply(c);render([])}}catch(e){}}
+ if(!data){$("state").textContent="商品載入中…";$("state").hidden=false}
  try{
-  const r=await fetch(C.api+"?t="+Date.now());data=await r.json();
-  per=Number(data.deposit)||0;$("per").textContent=per;
-  if(!C.name&&data.title){$("title").textContent=data.title+" 喊單"}
-  render();
- }catch(e){$("state").textContent="載入失敗，請重新整理再試一次。"}
+  const r=await fetch(C.api+"?t="+Date.now());const d=await r.json();
+  try{localStorage.setItem(CK,JSON.stringify(d))}catch(e){}
+  const prev=data?items():[];
+  apply(d);render(prev);
+ }catch(e){if(!data)$("state").textContent="載入失敗，請重新整理再試一次。"}
 }
-function render(){
+function render(prev){
  sel.clear();
  if(!data.groups.length){$("state").textContent="全部都被喊完了，謝謝大家！";$("list").innerHTML="";$("order").hidden=true;upd();return}
  $("state").hidden=true;$("order").hidden=false;
@@ -134,7 +143,18 @@ function render(){
     :`<div class="qty" data-k="${k}"><button type="button" data-d="-1" aria-label="減少" disabled>−</button><output>0</output><button type="button" data-d="1" aria-label="增加">+</button></div>`;
    return `<div class="o" id="o${k}">${img?`<img src="${esc(img)}" alt="${esc(p.name+" "+o.style)}" loading="lazy">`:""}<p class="nm">${esc(o.style||p.name)}</p><p class="st">${st.join("・")}</p><div class="ctl">${ctl}</div></div>`}).join("");
   return `<div class="p"><h3>${esc(p.name)}</h3><div class="opts">${cards}</div></div>`}).join("")).join("");
+ // 重新整理商品後，保留客人已經選好的
+ (prev||[]).forEach(it=>data.groups.forEach((g,gi)=>g.products.forEach((p,pi)=>p.opts.forEach((o,oi)=>{
+  if(p.name===it.prod&&o.style===it.style)setQ(gi+"-"+pi+"-"+oi,Math.min(it.qty,maxOf(o)))}))));
  upd();
+}
+function setQ(k,v){
+ const box=$("o"+k);if(!box)return;const mx=maxOf(opt(k).o);v=Math.max(0,Math.min(mx,v));
+ v?sel.set(k,v):sel.delete(k);box.classList.toggle("on",v>0);
+ const c=box.querySelector(".pick");
+ if(c){c.setAttribute("aria-pressed",v>0);c.textContent=v>0?"✓ 已選":"選這款"}
+ const w=box.querySelector(".qty");
+ if(w){w.querySelector("output").textContent=v;w.children[0].disabled=v<=0;w.children[2].disabled=v>=mx}
 }
 const maxOf=o=>Math.min(o.left??20,o.limit??20,20);
 const opt=k=>{const[g,p,o]=k.split("-");const P=data.groups[g].products[p];return{p:P,o:P.opts[o]}};
@@ -142,9 +162,9 @@ $("list").addEventListener("click",e=>{
  const im=e.target.closest(".o img");
  if(im){$("zoom").querySelector("img").src=im.src;$("zoom").style.display="grid";return}
  const c=e.target.closest(".pick");
- if(c){const k=c.dataset.k,on=c.getAttribute("aria-pressed")!=="true";c.setAttribute("aria-pressed",on);c.textContent=on?"✓ 已選":"選這款";$("o"+k).classList.toggle("on",on);on?sel.set(k,1):sel.delete(k);upd();return}
+ if(c){setQ(c.dataset.k,c.getAttribute("aria-pressed")==="true"?0:1);upd();return}
  const b=e.target.closest(".qty button");
- if(b){const w=b.parentElement,k=w.dataset.k,mx=maxOf(opt(k).o);let v=(sel.get(k)||0)+ +b.dataset.d;v=Math.max(0,Math.min(mx,v));v?sel.set(k,v):sel.delete(k);w.querySelector("output").textContent=v;w.children[0].disabled=v<=0;w.children[2].disabled=v>=mx;$("o"+k).classList.toggle("on",v>0);upd()}
+ if(b){const k=b.parentElement.dataset.k;setQ(k,(sel.get(k)||0)+ +b.dataset.d);upd()}
 });
 $("zoom").addEventListener("click",()=>$("zoom").style.display="none");
 const items=()=>[...sel].map(([k,q])=>{const{p,o}=opt(k),st=o.style;return{prod:p.name,style:st,qty:q,label:(st?p.name+"　"+st:p.name)+(q>1?" × "+q:"")}});
@@ -180,7 +200,7 @@ $("copy").addEventListener("click",async()=>{
  catch(e){const r=document.createRange();r.selectNodeContents($("msg"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("copy").textContent="請長按上面的文字複製"}
  setTimeout(()=>$("copy").textContent="複製訊息",3000);
 });
-$("again").addEventListener("click",()=>{$("done").style.display="none";$("shop").style.display="";$("bar").style.display="";load()});
+$("again").addEventListener("click",()=>{sel.clear();$("done").style.display="none";$("shop").style.display="";$("bar").style.display="";load()});
 load();
 }
 </script>
