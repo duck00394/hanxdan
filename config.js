@@ -7,7 +7,7 @@ window.SITE = {
     clinic: {
       name: "吉伊卡哇診所",
       // 貼上 Apps Script 部署後的「網頁應用程式網址」（https://script.google.com/macros/s/.../exec）
-      api: ""
+      api: "https://script.google.com/macros/s/AKfycbzTsuZBYnf2j23VWO9prDx-ycaeKLRob9PoOUKpqzifi4s0hrTdpzhIPjhgO2wa3dTqPQ/exec"
     }
   }
 };
